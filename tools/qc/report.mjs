@@ -128,7 +128,7 @@ export class Report {
     const skipped = this.items.filter((i) => i.level === 'skip');
     if (!skipped.length) out.push('Nothing. Every automated check ran.');
     for (const s of skipped) out.push(`- **${s.title}** (${s.check})${s.actual ? ': ' + s.actual.replace(/\n/g, ' ') : ''}`);
-    out.push('', 'The script cannot judge the sleep science, the wording of advice or the disclaimer. Those need the', 'agent pass or a person (see `.claude/agents/qc-bug-hunter.md`).', '');
+    out.push('', 'The script cannot judge the sleep science, the wording of advice or the disclaimer. Those need the', 'agent pass or a person (see `.claude/agents/qc.md`).', '');
 
     out.push('## Summary of what passed', '');
     for (const s of this.stats) out.push(`- ${s}`);
