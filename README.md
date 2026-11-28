@@ -8,12 +8,12 @@ Live site: https://jetlag.alltripsconsidered.com/
 
 ## Features
 
-- **Location search:** type a city, airport name, IATA code (`LHR`), metro code (`NYC`, `LON`), former name (`Bombay`, `Saigon`), or country. About 3,100 airports are built in: 230 hand-picked major airports with friendly names and aliases, plus every other large or mid-sized airport with scheduled passenger flights worldwide. Accents and special letters are optional ("tromso" finds Tromsø). Places without a listed airport fall back to their time zone and show its UTC offset in place of a code, for example "Pago Pago (UTC−11)". The search is fully keyboard and screen reader accessible.
+- **Location search:** type a city, airport name, IATA code (`LHR`), metro code (`NYC`, `LON`), former name (`Bombay`, `Saigon`), or country. About 3,100 airports are built in: 267 hand-picked major airports with friendly names and aliases, plus every other large or mid-sized airport with scheduled passenger flights worldwide. Accents and special letters are optional ("tromso" finds Tromsø). Places without a listed airport fall back to their time zone and show its UTC offset in place of a code, for example "Pitcairn (UTC−8)". The search is fully keyboard and screen reader accessible.
 - **Interactive trip input:** flight time, trip length, and your usual bedtime, wake time, and chronotype.
 - **Today:** a card at the top answers "what should I do right now?" for wherever you are in the trip. It shows a countdown before you leave, pre-adjust steps, and whether to sleep or stay awake in the air. During the adjustment days and on the way home, it shows what to do now and the next three steps with times. It refreshes every minute.
 - **Adaptive daily plan:** each day gets a 24-hour timeline showing sleep, when to seek or avoid bright light, the caffeine window, and water reminders.
 - **Sleep check-ins:** log how you actually slept. The rest of the plan shifts to match your real progress.
-- **Return trip planning (Preview):** open the collapsed "Return flight (optional)" section to get a plan for coming home. Close it to turn the return plan off; your details are kept. The plan starts from where your body clock is on the return day. A fully adjusted trip reverses the whole shift, a short trip only undoes part of it, and a trip kept on home time needs little recovery. Sleep logs and calendar export work for both legs.
+- **Return trip planning (Preview):** open the collapsed "Return flight (optional)" section to get a plan for coming home. Close it to turn the return plan off; your details are kept. The plan starts from where your body clock is on the return day. A fully adjusted trip reverses the whole shift, a short trip only undoes part of it, and a trip kept on home time needs little recovery. The return flight must leave after the outbound flight lands; otherwise the app asks for a later date or time. Calendar export and Share to stop the destination nights when the return flight leaves. Sleep logs and calendar export work for both legs.
 - **Adjustable output:** choose a strategy (gradual, immediate, or stay on home time), pre-adjust up to 3 days before departure, and set the adjustment pace.
 - **Hydration estimates:** a standard daily water estimate for adults, adjusted for alcohol, plus in-flight intake. Body weight, activity, and destination climate are optional. They sit under a collapsed "Personalize my water target" section and refine the target only when filled in. Metric or imperial.
 - **Recovery methods:** light, movement, meals, naps, and sleep setting tips tailored to your direction of travel.
@@ -106,6 +106,12 @@ docs/js/ui/share.js                     Share to: email with graphs, email as pl
 README.md                               This file
 design/icon-source.png                  Full-size original of the app icon; the icons in docs/assets/img/ are generated from it
 tools/build-airports.py                 Builds docs/js/data/airports-world.js from the airport data sources
+tools/qc/run.mjs                        QC & Bug Hunter: runs the checks below and writes qc-report.md
+tools/qc/static-checks.mjs              Offline cache list, cache bump, imports, HTML, CSP, manifest, domain, README tree
+tools/qc/model-hunt.mjs                 Fuzzes the plan model with seeded random trips, plus time zone, interval, holiday and search checks
+tools/qc/browser-hunt.mjs               Drives the app in headless Chromium: errors, CSP, broken text, overflow, dialogs, offline
+tools/qc/report.mjs                     Prints findings and writes the Markdown report
+.claude/agents/qc-bug-hunter.md         Claude Code agent for an on-demand QC pass; writes the same report
 ```
 
 ### Data design
@@ -141,6 +147,26 @@ python3 tools/build-airports.py path/to/airports.csv path/to/airports.json
 
 The script keeps airports with scheduled passenger service and skips codes already in the hand-picked list. It checks every time zone against the system time zone database and reports any zone that looks wrong for the airport's country or longitude. Fix those in `TZ_FIX` inside the script.
 
+### Checking for bugs (QC & Bug Hunter)
+
+Run the QC & Bug Hunter before opening a pull request. It needs only Node 18 or later. The browser checks also need Playwright; without it they are skipped.
+
+```sh
+node tools/qc/run.mjs
+```
+
+It runs three passes and writes `qc-report.md` at the repository root (ignored by git):
+
+- **Static checks:** every cached file is in the `sw.js` `ASSETS` list, `CACHE` was bumped when a cached file changed since `origin/prod`, imports resolve to real exports, there are no inline styles or scripts the CSP would block, every `#id` the scripts use exists, the manifest icons match their sizes, self URLs match `docs/CNAME`, and the README project tree matches `docs/`.
+- **Model fuzzing:** thousands of seeded random trips (daylight saving dates, odd time zones, every option) checked against invariants. For example, light advice never falls during sleep, coffee stays before the cutoff, calendar events do not overlap, and shared text never shows `NaN` or `undefined`. Time zone math, interval math, holiday dates and search ranking are checked as well.
+- **Browser hunt:** the real app in headless Chromium on desktop and phone, in several regions and both color modes. It records uncaught errors, CSP violations, failed requests, placeholder text, sideways scrolling and missing labels. It also exercises the disclaimer, tabs, calendar and share dialogs, search, odd form input and offline reload.
+
+Useful options: `--quick` (no browser, short fuzz run), `--only static,model`, `--cases 20000`, `--seed 42` to replay a run exactly, `--screens` to save screenshots to `test-results/qc-screens/`, and `--strict` to fail on warnings. The command exits with an error when anything fails.
+
+The report uses the same layout as the points-calculator QC & Bug Hunter. Findings sit under seven numbered checks: display, plan calculation, time zones and data, calendar and sharing, edge cases, offline and release, and README accuracy. Each finding gives where it is, the steps to trigger it, the expected and actual results, the evidence and a confidence of "Confirmed" or "Likely". The report ends with a "Could not verify" list and a summary of what passed.
+
+For a deeper review, ask Claude Code for a QC pass. The `qc-bug-hunter` agent in `.claude/agents/qc-bug-hunter.md` runs the script, confirms each finding, then checks by hand what a script cannot: the plan against the published rules, upcoming time zone and holiday date changes, calendar imports, and every README claim. It writes the same report and never changes the repository.
+
 ### Showing the disclaimer again
 
 Increase `DISCLAIMER_VERSION` in `docs/js/config.js` when the disclaimer changes. Every visitor then sees the dialog again and must acknowledge it.
@@ -160,6 +186,7 @@ When any cached file changes, bump the cache name (`CACHE`) in `docs/sw.js` so i
 - The Instrument Serif font is self-hosted, and the page makes no third-party requests.
 - Saved data is checked on load: only known keys are kept, so stale or tampered storage cannot add unexpected fields.
 - Development files (`design/`, `tools/`) are not published.
+- Run `node tools/qc/run.mjs` before release; it flags CSP-blocked markup and an unbumped cache name.
 
 ### Headers to set in Cloudflare
 
