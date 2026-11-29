@@ -150,7 +150,9 @@ The script keeps airports with scheduled passenger service and skips codes alrea
 
 ### Checking for bugs (QC & Bug Hunter)
 
-Run the QC & Bug Hunter before opening a pull request. It needs only Node 18 or later. The browser checks also need Playwright; without it they are skipped.
+> **Paused.** The QC & Bug Hunter checks are paused: they do not run as part of making changes, opening pull requests, or releasing to prod. Run them only when someone asks for a QC pass or a bug hunt. To resume them, remove this note and the pause in `CLAUDE.md`.
+
+When asked, run the QC & Bug Hunter with the command below. It needs only Node 18 or later. The browser checks also need Playwright; without it they are skipped.
 
 ```sh
 node tools/qc/run.mjs
@@ -187,7 +189,7 @@ When any cached file changes, bump the cache name (`CACHE`) in `docs/sw.js` so i
 - The Instrument Serif font is self-hosted, and the page makes no third-party requests.
 - Saved data is checked on load: only known keys are kept, so stale or tampered storage cannot add unexpected fields.
 - Development files (`design/`, `tools/`) are not published.
-- Run `node tools/qc/run.mjs` before release; it flags CSP-blocked markup and an unbumped cache name.
+- `node tools/qc/run.mjs` flags CSP-blocked markup and an unbumped cache name. The checks are paused (see Checking for bugs), so bump `CACHE` in `docs/sw.js` by hand whenever a cached file changes.
 
 ### Headers to set in Cloudflare
 
