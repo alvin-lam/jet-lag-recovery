@@ -1,7 +1,7 @@
 // Calendar events for the plan: sleep, plus optional caffeine cutoff, light and water reminders.
 // Written as an iCalendar (.ics) file or as Google Calendar links. Times are in UTC.
 import { mod24, pad, quarter } from '../lib/util.js';
-import { zonedToUtc, addDays } from '../lib/time.js';
+import { zonedToUtc, addDays, localDateStr } from '../lib/time.js';
 import { fmtTime } from './format.js';
 
 const HOUR_MS = 3600000;
@@ -15,9 +15,18 @@ function stamp(ms) {
 
 const escText = (s) => s.replace(/[\\,;]/g, '\\$&');
 
-// A bedtime before noon belongs to the early hours of the next calendar day.
-function sleepStart(date, bed, tz) {
-  return zonedToUtc(mod24(bed) < 12 ? addDays(date, 1) : date, mod24(quarter(bed)), tz);
+const AWAKE_MIN_MS = 2 * HOUR_MS; // the shortest time awake between two nights
+
+/**
+ * The first moment after `after` when the clock in `tz` reads `bed` (rounded to the quarter hour).
+ * Nights are placed one after another this way, so they never overlap and never skip a day, whatever
+ * the traveler's sleep times (late sleepers, daytime sleepers, and bedtimes that cross midnight).
+ */
+function nextBedtime(after, bed, tz) {
+  const h = mod24(quarter(bed));
+  const date = localDateStr(tz, after);
+  const today = zonedToUtc(date, h, tz);
+  return today > after ? today : zonedToUtc(addDays(date, 1), h, tz);
 }
 
 const ALERT_MINUTES = 15; // every event reminds the traveler shortly before bedtime
@@ -31,41 +40,72 @@ const at = (date, h, tz) => zonedToUtc(addDays(date, Math.floor(h / 24)), mod24(
 /**
  * Calendar events for a plan, as plain objects shared by the .ics file and the Google Calendar links.
  * @param {object} p        the outbound plan
- * @param {object} [back]   the return plan, when one is planned
- * @param {Set|string[]} [kinds] which kinds to include (see EVENT_KINDS); sleep only by default
+ * @param {object} [back]   the return plan, when one is planned; its times are added too
+ * @param {string[]} [kinds] which kinds to include (see EVENT_KINDS); sleep only by default
  */
 export function planEvents(p, back, kinds = ['sleep']) {
   const want = new Set(kinds);
   const events = [];
-  const add = (kind, start, minutes, title, details, tz, place) =>
+  const sleeps = [];
+  // Sleep nights are always worked out (so the daytime items can respect flights), but only kept when wanted.
+  const add = (start, hours, title, details, tz, place) => sleeps.push({ kind: 'sleep', start, end: start + hours * HOUR_MS, title, details: details + ' ' + NOTE, tz, place });
+  const item = (kind, start, minutes, title, details, tz, place) =>
     events.push({ kind, start, end: start + minutes * 60000, title, details: details + ' ' + NOTE, tz, place });
-  const extras = (date, d, tz, place, cutoff, water) => {
+  // Daytime items for one day, kept only while the traveler is on the ground in that place.
+  const extras = (date, d, tz, place, cutoff, water, from, until) => {
+    const ok = (t) => t >= from && t < until;
     if (want.has('caffeine') && cutoff != null) {
-      add('caffeine', at(date, cutoff, tz), 15, 'Last caffeine', 'Jet Lag & Recovery: no caffeine after this, to protect tonight\'s sleep.', tz, place);
+      const t = at(date, cutoff, tz);
+      if (ok(t)) item('caffeine', t, 15, 'Last caffeine', "Jet Lag & Recovery: no caffeine after this, to protect tonight's sleep.", tz, place);
     }
     if (want.has('light')) for (const [a, b] of d.seek || []) {
-      add('light', at(date, a, tz), (b - a) * 60, 'Seek bright light', 'Jet Lag & Recovery: get outdoor light or bright indoor light now.', tz, place);
+      const t = at(date, a, tz);
+      if (ok(t)) item('light', t, (b - a) * 60, 'Seek bright light', 'Jet Lag & Recovery: get outdoor light or bright indoor light now.', tz, place);
     }
     if (want.has('dim')) for (const [a, b] of d.avoid || []) {
-      add('dim', at(date, a, tz), (b - a) * 60, 'Avoid bright light', 'Jet Lag & Recovery: keep lights low and wear sunglasses outside.', tz, place);
+      const t = at(date, a, tz);
+      if (ok(t)) item('dim', t, (b - a) * 60, 'Avoid bright light', 'Jet Lag & Recovery: keep lights low and wear sunglasses outside.', tz, place);
     }
-    if (want.has('water')) for (const t of water || []) {
-      add('water', at(date, t, tz), 5, 'Drink water', 'Jet Lag & Recovery: have a glass of water.', tz, place);
+    if (want.has('water')) for (const h of water || []) {
+      const t = at(date, h, tz);
+      if (ok(t)) item('water', t, 5, 'Drink water', 'Jet Lag & Recovery: have a glass of water.', tz, place);
     }
   };
+  // Before departure: the first night follows midday of its date; each later night follows the last.
+  // A night before an early-morning flight ends when the flight leaves.
+  let after = p.pre.length ? zonedToUtc(p.pre[0].date, 12, p.home.tz) : 0;
   for (const d of p.pre) {
-    if (want.has('sleep')) add('sleep', sleepStart(d.date, d.bed, p.home.tz), p.sleepLen * 60, 'Sleep (jet lag prep)', 'Jet Lag & Recovery: pre-flight shift.', p.home.tz, p.home.name);
-    extras(d.date, d, p.home.tz, p.home.name, d.caffCutoff, null);
+    const start = nextBedtime(after, d.bed, p.home.tz);
+    const hours = Math.min(p.sleepLen, (p.depUtc - start) / HOUR_MS);
+    after = start + Math.max(hours, 0) * HOUR_MS + AWAKE_MIN_MS;
+    if (hours >= 1) add(start, hours, 'Sleep (jet lag prep)', 'Jet Lag & Recovery: pre-flight shift.', p.home.tz, p.home.name);
   }
-  const days = (plan, title, label) => {
-    for (const d of plan.days) {
-      if (want.has('sleep')) add('sleep', sleepStart(d.date, d.bed, plan.dest.tz), (d.night || plan.sleepLen) * 60, title,
-        `${label}: last caffeine ${fmtTime(d.caff.cutoff)}.`, plan.dest.tz, plan.dest.name);
-      extras(d.date, d, plan.dest.tz, plan.dest.name, d.caff.window ? d.caff.cutoff : null, d.water?.times);
+  for (const d of p.pre) extras(d.date, d, p.home.tz, p.home.name, d.caffCutoff, null, -Infinity, p.depUtc);
+  // At the destination: the first night follows landing. With a return flight, these nights stop
+  // when it leaves; the nights after that are back home.
+  const leaves = back && !back.error ? back.depUtc : Infinity;
+  after = p.arrUtc;
+  for (const d of p.days) {
+    const start = nextBedtime(after, d.bed, p.dest.tz);
+    const hours = Math.min(d.night || p.sleepLen, (leaves - start) / HOUR_MS);
+    if (hours < 1) break;
+    after = start + hours * HOUR_MS + AWAKE_MIN_MS;
+    add(start, hours, 'Sleep in ' + p.dest.name,
+      `Jet Lag & Recovery: last caffeine ${fmtTime(d.caff.cutoff)}.`, p.dest.tz, p.dest.name);
+  }
+  for (const d of p.days) extras(d.date, d, p.dest.tz, p.dest.name, d.caff.window ? d.caff.cutoff : null, d.water?.times, p.arrUtc, leaves);
+  if (back && !back.error) {
+    after = back.arrUtc;
+    for (const d of back.days) {
+      const start = nextBedtime(after, d.bed, back.dest.tz);
+      const hours = d.night || back.sleepLen;
+      after = start + hours * HOUR_MS + AWAKE_MIN_MS;
+      add(start, hours, 'Sleep (back home in ' + back.dest.name + ')',
+        `Jet Lag & Recovery, return trip: last caffeine ${fmtTime(d.caff.cutoff)}.`, back.dest.tz, back.dest.name);
     }
-  };
-  days(p, 'Sleep in ' + p.dest.name, 'Jet Lag & Recovery');
-  if (back && !back.error) days(back, 'Sleep (back home in ' + back.dest.name + ')', 'Jet Lag & Recovery, return trip');
+    for (const d of back.days) extras(d.date, d, back.dest.tz, back.dest.name, d.caff.window ? d.caff.cutoff : null, d.water?.times, back.arrUtc, Infinity);
+  }
+  if (want.has('sleep')) events.push(...sleeps);
   return events.sort((x, y) => x.start - y.start);
 }
 
