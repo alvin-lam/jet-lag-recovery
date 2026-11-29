@@ -665,3 +665,8 @@ details.more-options > summary small { font-weight: 500; color: var(--muted); }
 .cal-google-link:hover { border-color: var(--accent); }
 .share-status:empty { display: none; }
 .share-status { margin-top: 10px; color: var(--text); }
+.cal-include { border: 1px solid var(--border); border-radius: var(--radius-sm); margin: 4px 0 0; padding: 8px 12px 10px; display: grid; gap: 2px; }
+.cal-include legend { padding: 0 4px; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.cal-include label { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: .95rem; cursor: pointer; }
+.cal-include input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.cal-option:disabled { opacity: .5; cursor: not-allowed; }

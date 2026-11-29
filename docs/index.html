@@ -492,10 +492,18 @@
       <button type="button" class="btn btn-ghost icon-btn" id="cal-close" aria-label="Close">✕</button>
     </div>
     <div id="cal-choose">
-      <p class="hint">Adds each planned night of sleep, with an alert 15 minutes before bedtime.</p>
+      <fieldset class="cal-include">
+        <legend>What to include</legend>
+        <label><input type="checkbox" name="cal-kind" value="sleep" checked> 🛏️ Sleep</label>
+        <label><input type="checkbox" name="cal-kind" value="caffeine"> ☕ Last caffeine</label>
+        <label><input type="checkbox" name="cal-kind" value="light"> ☀️ Seek bright light</label>
+        <label><input type="checkbox" name="cal-kind" value="dim"> 🕶️ Avoid bright light</label>
+        <label><input type="checkbox" name="cal-kind" value="water"> 💧 Drink water</label>
+      </fieldset>
+      <p class="hint" id="cal-count">Each item gets an alert 15 minutes before it starts.</p>
       <div class="cal-options">
         <button type="button" class="btn cal-option" data-cal="apple"><span aria-hidden="true">📅</span><span><strong>Apple Calendar</strong><small>iPhone, iPad and Mac</small></span></button>
-        <button type="button" class="btn cal-option" data-cal="google"><span aria-hidden="true">🗓️</span><span><strong>Google Calendar</strong><small>Add each night with one tap</small></span></button>
+        <button type="button" class="btn cal-option" data-cal="google"><span aria-hidden="true">🗓️</span><span><strong>Google Calendar</strong><small>Add each item with one tap</small></span></button>
         <button type="button" class="btn cal-option" data-cal="other"><span aria-hidden="true">⬇️</span><span><strong>Other (.ics)</strong><small>Outlook and other calendar apps</small></span></button>
       </div>
     </div>

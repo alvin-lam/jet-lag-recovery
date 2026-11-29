@@ -1,9 +1,11 @@
-// "Add to Calendar": choose Apple Calendar, Google Calendar or a plain .ics file.
+// "Add to Calendar": choose what to include (sleep, last caffeine, bright light, dim light, water),
+// then Apple Calendar, Google Calendar or a plain .ics file. The choices are remembered on this device.
 // Apple Calendar and Other both use the .ics file (which carries a 15-minute alert per night).
 // Google Calendar cannot import many events from a link, so it gets one link per night.
 import { $ } from '../lib/util.js';
 import { openDialog, closeDialog } from './dialog.js';
-import { sleepEvents, downloadIcs, googleUrl } from './ics.js';
+import { planEvents, downloadIcs, googleUrl, EVENT_KINDS } from './ics.js';
+import { load, save } from '../lib/storage.js';
 
 export function setupCalendarMenu(getPlans) {
   const dlg = $('#cal-dialog');
@@ -11,8 +13,35 @@ export function setupCalendarMenu(getPlans) {
   const google = $('#cal-google');
   const list = $('#cal-google-list');
 
+  const KEY = 'atc-cal-kinds';
+  const boxes = [...dlg.querySelectorAll('input[name="cal-kind"]')];
+  const chosen = () => boxes.filter((b) => b.checked).map((b) => b.value);
+  const count = $('#cal-count');
+  const options = [...dlg.querySelectorAll('[data-cal]')];
+
+  function refresh() {
+    const { plan, back } = getPlans();
+    const n = plan ? planEvents(plan, back, chosen()).length : 0;
+    count.textContent = n
+      ? `${n} event${n > 1 ? 's' : ''}, each with an alert 15 minutes before it starts.`
+      : 'Choose at least one item to add.';
+    for (const o of options) o.disabled = !n;
+  }
+  dlg.addEventListener('change', (e) => {
+    if (e.target.name !== 'cal-kind') return;
+    save(KEY, chosen());
+    refresh();
+  });
+
   const show = (googleView) => { choose.hidden = googleView; google.hidden = !googleView; };
-  const open = () => { if (!getPlans().plan) return; show(false); openDialog(dlg); };
+  const open = () => {
+    if (!getPlans().plan) return;
+    const saved = load(KEY, ['sleep']);
+    for (const b of boxes) b.checked = Array.isArray(saved) ? saved.includes(b.value) : b.value === 'sleep';
+    refresh();
+    show(false);
+    openDialog(dlg);
+  };
 
   function renderGoogle(events) {
     list.textContent = '';
@@ -31,6 +60,7 @@ export function setupCalendarMenu(getPlans) {
       add.textContent = 'Add';
       a.append(label, time, add);
       a.addEventListener('click', () => a.classList.add('added'));
+      a.dataset.kind = e.kind;
       li.appendChild(a);
       list.appendChild(li);
     }
@@ -41,7 +71,8 @@ export function setupCalendarMenu(getPlans) {
     const btn = e.target.closest('[data-cal]');
     if (!btn) return;
     const { plan, back } = getPlans();
-    const events = sleepEvents(plan, back);
+    const events = planEvents(plan, back, chosen().filter((k) => EVENT_KINDS.includes(k)));
+    if (!events.length) return;
     if (btn.dataset.cal === 'google') { renderGoogle(events); show(true); return; }
     downloadIcs(events, plan.dest.name);
     closeDialog(dlg);

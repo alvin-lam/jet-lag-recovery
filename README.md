@@ -17,7 +17,7 @@ Live site: https://jetlag.alltripsconsidered.com/
 - **Adjustable output:** choose a strategy (gradual, immediate, or stay on home time), pre-adjust up to 3 days before departure, and set the adjustment pace.
 - **Hydration estimates:** a standard daily water estimate for adults, adjusted for alcohol, plus in-flight intake. Body weight, activity, and destination climate are optional. They sit under a collapsed "Personalize my water target" section and refine the target only when filled in. Metric or imperial.
 - **Recovery methods:** light, movement, meals, naps, and sleep setting tips tailored to your direction of travel.
-- **Add to Calendar:** choose **Apple Calendar** (iPhone, iPad and Mac), **Google Calendar** (one link per night that opens Google Calendar with the event filled in, shown in local time at the destination) or **Other (.ics)** for Outlook and other apps. Apple Calendar and Other use an `.ics` file in which every night has an alert 15 minutes before bedtime; Google Calendar links use the person's own default reminder.
+- **Add to Calendar:** first choose what to include: **Sleep** (on by default), **Last caffeine**, **Seek bright light**, **Avoid bright light**, and **Drink water**. The choices are remembered on the device. Then pick **Apple Calendar** (iPhone, iPad and Mac), **Google Calendar** (one link per event that opens Google Calendar with it filled in, shown in local time where the traveler will be) or **Other (.ics)** for Outlook and other apps. In the `.ics` file every event has an alert 15 minutes before it starts, so the phone's calendar acts as a daily reminder list, even offline. Google Calendar links use the person's own default reminder.
 - **Share to…:** next to Add to Calendar. **Email with graphs** sends the plan as text plus an image of the daily graphs through the device share sheet (Mail, Gmail, Outlook); where a browser cannot share files, it saves the image and opens an email to attach it to. **Email as plain text** opens the email app with the plan written out, **Copy text** puts it on the clipboard, and **Copy image** copies the daily graphs image to paste into an email, message or document. Every version ends with the not-advice note and a link to the app.
 - **Device defaults:** the clock (12- or 24-hour), water units, and body weight unit follow the device's region settings. For example, the US gets 12-hour time, ounces, and pounds, and most other places get 24-hour time, liters, and kilograms. Dates use the region's date order in English ("Wed, Dec 2" in the US, "Tue 1 Dec" in the UK). The Clock and Water units menus offer "Device setting" plus fixed choices, and Reset returns to the device defaults.
 - **Short setup:** flight, return flight, and normal sleep are up front. Caffeine, water, plan style, clock, and units sit in a collapsed "More options."
@@ -99,7 +99,7 @@ docs/js/ui/install.js                   Install button, Add to Home Screen remin
 docs/js/ui/travel-tools.js              Travel Tools footer: marks the current app "You are here"
 docs/js/ui/tabs.js                      Accessible tabs with keyboard support
 docs/js/ui/dialog.js                    Wrapper over <dialog> with a fallback for older browsers
-docs/js/ui/ics.js                       Sleep events, the .ics file (15-minute alerts) and Google Calendar links
+docs/js/ui/ics.js                       Plan events (sleep, caffeine, light, water), the .ics file and Google Calendar links
 docs/js/ui/calendar-menu.js             Add to Calendar: Apple Calendar, Google Calendar or Other (.ics)
 docs/js/ui/share.js                     Share to: email with graphs, email as plain text, or copy text
 
@@ -195,6 +195,7 @@ Open work, in rough priority order. Check items off as they ship.
 
 - [ ] **Expert review.** Have a sleep specialist review the plan logic and wording.
 - [ ] **Legal review.** Have a lawyer review the disclaimer and limitation of liability.
+- [ ] **Push notification reminders (back burner).** Real notifications for bedtime, last caffeine, light, and water, for travelers who install the app (iPhone and iPad on iOS 16.4 or later from the Home Screen, Android, and desktop). Browsers cannot schedule notifications on their own, so this needs a small server: for example a Cloudflare Worker with a scheduled task that stores each traveler's push subscription and plan times and sends reminders when they are due. Before building it: decide on data retention (delete when the trip ends), update the privacy page (today nothing leaves the device), and keep calendar reminders as the no-server option.
 - [ ] **Return trips out of Preview.** Once real travelers have used return planning, remove the Preview label.
 - [ ] **Color contrast check.** Confirm each season and holiday palette meets WCAG AA in light and dark mode.
 - [ ] **Extend holiday dates before 2037.** Lunar New Year, Diwali, and Hanukkah dates are listed through 2036 in `docs/js/data/themes.js`. Add the next ten years before then.
