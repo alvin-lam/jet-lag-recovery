@@ -611,7 +611,7 @@ export async function runModel(r, { docs, seed, cases }) {
   claim('about 3 hours before your body\'s natural wake time', MODEL.tminBeforeWake === 3, `tminBeforeWake is ${MODEL.tminBeforeWake}`);
   claim('pre-adjust up to 3 days', buildPlan({ ...base, preDays: 9, dest: 'code:SYD' }).pre.length <= 3, 'more than 3 pre-adjust days are planned');
   const icsSrc = readFileSync(join(docs, 'js/ui/ics.js'), 'utf8');
-  claim('alert 15 minutes before bedtime', /ALERT_MINUTES = 15\b/.test(icsSrc), 'ALERT_MINUTES is not 15');
+  claim('alert 15 minutes before it starts', /ALERT_MINUTES = 15\b/.test(icsSrc), 'ALERT_MINUTES is not 15');
   const lastYear = Math.min(...[themes.LUNAR_NEW_YEAR, themes.DIWALI, themes.HANUKKAH].map((t) => Math.max(...Object.keys(t).map(Number))));
   claim('Lunar New Year, Diwali, and Hanukkah dates extended through 2036', lastYear === 2036, `the tables end in ${lastYear}`);
   const shortTrip = buildPlan({ ...base, tripDays: MODEL.shortTripDays, dest: 'code:NRT' });
