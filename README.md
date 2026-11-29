@@ -215,15 +215,14 @@ Open work, in rough priority order. Check items off as they ship.
 
 - [ ] **Return trips and connections.** Return planning is in Preview, with sleep logs and calendar export for both legs. Still to do: multi-leg trips with layovers.
 - [ ] **Saved trips.** Keep several trips and switch between them.
-- [ ] **Reminders.** Alert travelers when to seek light, stop caffeine, and go to bed. Reliable notifications likely need a small server; the calendar export and Today card cover part of this today.
-- [ ] **Share a plan.** Send a travel companion a link that opens the same trip.
+- [ ] **Push notification reminders (back burner).** Calendar reminders shipped (see Done). Next would be real notifications for bedtime, last caffeine, light, and water, for travelers who install the app (iPhone and iPad on iOS 16.4 or later from the Home Screen, Android, and desktop). Browsers cannot schedule notifications on their own, so this needs a small server: for example a Cloudflare Worker with a scheduled task that stores each traveler's push subscription and plan times and sends reminders when they are due. Before building it: decide on data retention (delete when the trip ends), update the privacy page (today nothing leaves the device), and keep calendar reminders as the no-server option.
+- [ ] **Share a plan as a link.** Share to already sends the plan by email or as a copied text or image. Still to do: a link that opens the same trip in the app.
 - [ ] **Flight lookup.** Fill in cities, times, and flight length from a flight number such as BA 178. This needs a flight data service (usually paid) and a small server to keep its key private.
 
 ### 2. Trust and polish
 
 - [ ] **Expert review.** Have a sleep specialist review the plan logic and wording.
 - [ ] **Legal review.** Have a lawyer review the disclaimer and limitation of liability.
-- [ ] **Push notification reminders (back burner).** Real notifications for bedtime, last caffeine, light, and water, for travelers who install the app (iPhone and iPad on iOS 16.4 or later from the Home Screen, Android, and desktop). Browsers cannot schedule notifications on their own, so this needs a small server: for example a Cloudflare Worker with a scheduled task that stores each traveler's push subscription and plan times and sends reminders when they are due. Before building it: decide on data retention (delete when the trip ends), update the privacy page (today nothing leaves the device), and keep calendar reminders as the no-server option.
 - [ ] **Return trips out of Preview.** Once real travelers have used return planning, remove the Preview label.
 - [ ] **Color contrast check.** Confirm each season and holiday palette meets WCAG AA in light and dark mode.
 - [ ] **Extend holiday dates before 2037.** Lunar New Year, Diwali, and Hanukkah dates are listed through 2036 in `docs/js/data/themes.js`. Add the next ten years before then.
@@ -237,6 +236,8 @@ Open work, in rough priority order. Check items off as they ship.
 - [x] Brand name set to All Trips Considered, with links to alltripsconsidered.com.
 - [x] Add to Calendar (Apple Calendar, Google Calendar or Other with 15-minute alerts) and Share to (email with graphs, plain text, copy text or copy image). The search description, keywords and structured data feature list mention both.
 - [x] Lunar New Year, Diwali, and Hanukkah dates extended through 2036.
+- [x] Calendar reminders: Add to Calendar asks what to include (sleep, last caffeine, seek bright light, avoid bright light, drink water), remembers the choice, and gives every event a 15-minute alert, so the phone's calendar works as a daily to-do list without a server.
+- [x] QC and Bug Hunter in `tools/qc` (static checks, model fuzzing, and a headless browser hunt).
 
 ## Disclaimer
 
