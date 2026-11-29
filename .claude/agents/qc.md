@@ -35,8 +35,14 @@ agent's job, so leave it out.
 - `docs/sw.js`: the offline cache. `CACHE` must be bumped whenever a cached
   file changes.
 - `tools/qc/run.mjs`: the automated QC script. It runs the checks marked
-  **(script)** below and writes `qc-report.md` in the report format at the
-  end of this file.
+  **(script)** below and writes `qc-report.md`, titled "QC & Bug Hunter
+  report", with seven numbered sections: 1 Display bugs, 2 Plan calculation
+  bugs, 3 Time zones, airports and holidays, 4 Calendar export and sharing,
+  5 Edge cases, 6 Offline, security and release (it also lists duplicate
+  ids here), and 7 README matches behavior. It is not in the report format
+  below. Sections 1 to 4 and 7 belong to the qc agent (its check 5 is
+  section 7). Sections 5 and 6 belong to the bug-hunter agent (its checks 1
+  and 2). Work only from your own sections.
 
 ## Scope
 
@@ -47,7 +53,11 @@ scope given, run every check.
 
 Copy the repository to a fresh directory from `mktemp -d` and work there.
 Run `git fetch origin prod` in the copy so the cache check has a base.
-Then run `node tools/qc/run.mjs --screens` in the copy. Read its
+The script compares with `origin/prod` by default, so on a checkout of
+`prod` itself it always finds no changed file. In that case pass
+`--base` the commit before the last change to `docs/sw.js`
+(`git log -n 2 --format=%h -- docs/sw.js` shows it). Then run
+`node tools/qc/run.mjs --screens` in the copy. Read its
 `qc-report.md`: it is the starting point of your report. For every finding
 it lists, open the code at the `Where` line and confirm the cause in your
 own words. Drop any finding you show to be a false positive, and say why
@@ -59,7 +69,10 @@ folder with `python3 -m http.server` on a free port bound to 127.0.0.1.
 Drive it with Playwright: `require('playwright')` works from any directory
 and `chromium.launch()` needs no options. Mark the disclaimer as accepted
 by setting `localStorage['atc-disclaimer'] = '999'` before the page loads,
-and set a trip by writing `localStorage['atc-state']`. Keep all scripts in
+hide the Add to Home Screen reminder by setting
+`localStorage['atc-install-dismissed'] = String(Date.now())` (otherwise it
+can cover phone screenshots), and set a trip by writing
+`localStorage['atc-state']`. Keep all scripts in
 the temporary directory. Record every browser console error and failed
 request.
 
@@ -67,10 +80,13 @@ request.
 
 ### 1. Display bugs
 **(script)** Console errors, CSP violations, failed requests, `NaN`,
-`undefined` or `null` on the page, sideways scrolling, missing labels and
-duplicate ids, on desktop and phone, light and dark, in four regions.
-By hand, look at the screenshots in `test-results/qc-screens/` and at
-1280px and 390px wide for:
+`undefined` or `null` on the page, sideways scrolling and missing labels,
+on desktop and phone, light and dark, in four regions. (Duplicate ids are
+listed under the script's section 6; report them here.) The script loads
+only `index.html`.
+By hand, look at the screenshots in `test-results/qc-screens/`, and at
+1280px and 390px wide in light and dark mode at `index.html` and
+`privacy.html` (styled by `docs/css/privacy.css`), for:
 - text cut off, overlapping or spilling past the screen edge;
 - timeline bars in the wrong place or the wrong length, such as a sleep bar
   across the whole day;
@@ -138,7 +154,8 @@ Report. When a QC report page from an earlier run exists, the main session
 updates that page, so its link stays the same. Write it in this order:
 
 1. **Header:** "Quality check · <date>", the title "Jet Lag & Recovery QC
-   Report", and one line naming the branch, the commit and the script seed.
+   Report", and one line naming the branch (`prod` on a detached prod
+   checkout, where the script prints `HEAD`), the commit and the script seed.
 2. **tl;dr** in three short lists:
    - **What is working:** the main things that passed, with numbers, for
      example "4,289 of 5,000 random trips passed every check".
@@ -158,8 +175,9 @@ updates that page, so its link stays the same. Write it in this order:
    - Where: the file and line (`path:line`) or the page and control;
    - Steps: what a person types or clicks, using well-known airports;
    - Expected and Actual;
-   - a screenshot of the real app for every High or Medium app bug, saved in
-     the temporary directory.
+   - a screenshot of the real app for every High or Medium app bug, saved
+     in an evidence folder outside the temporary directory (the folder the
+     request names, or else a new one from `mktemp -d`).
    Use tables for "Coming soon" changes (Place | Change | When | Source)
    and for README mismatches (Line | README says | The app actually). End
    each section with a short "Passed" list.
@@ -168,5 +186,5 @@ updates that page, so its link stays the same. Write it in this order:
 
 Leave out style opinions. Do not list a script finding you could not
 confirm; put it under "Could not verify" with the reason. Finally, stop
-the web server and delete the temporary directory, but keep the screenshot
-files until the main session has published the page.
+the web server and delete the temporary directory. Keep the evidence
+folder until the main session has published the page.

@@ -34,8 +34,14 @@ agent's job, so leave it out unless a bug you found depends on it.
 - `docs/sw.js`: the offline cache. `CACHE` must be bumped whenever a cached
   file changes.
 - `tools/qc/run.mjs`: the automated QC script. It runs the checks marked
-  **(script)** below and writes `qc-report.md` in the report format at the
-  end of this file.
+  **(script)** below and writes `qc-report.md`, titled "QC & Bug Hunter
+  report", with seven numbered sections: 1 Display bugs, 2 Plan calculation
+  bugs, 3 Time zones, airports and holidays, 4 Calendar export and sharing,
+  5 Edge cases, 6 Offline, security and release (it also lists duplicate
+  ids here), and 7 README matches behavior. It is not in the report format
+  below. Sections 1 to 4 and 7 belong to the qc agent (its check 5 is
+  section 7). Sections 5 and 6 belong to the bug-hunter agent (its checks 1
+  and 2). Work only from your own sections.
 
 ## Scope
 
@@ -46,7 +52,11 @@ scope given, run every check.
 
 Copy the repository to a fresh directory from `mktemp -d` and work there.
 Run `git fetch origin prod` in the copy so the cache check has a base.
-Then run `node tools/qc/run.mjs --screens` in the copy. Read its
+The script compares with `origin/prod` by default, so on a checkout of
+`prod` itself it always finds no changed file. In that case pass
+`--base` the commit before the last change to `docs/sw.js`
+(`git log -n 2 --format=%h -- docs/sw.js` shows it). Then run
+`node tools/qc/run.mjs --screens` in the copy. Read its
 `qc-report.md`: it is the starting point of your report. For every finding
 it lists, open the code at the `Where` line and confirm the cause in your
 own words. Drop any finding you show to be a false positive, and say why
@@ -58,7 +68,10 @@ folder with `python3 -m http.server` on a free port bound to 127.0.0.1.
 Drive it with Playwright: `require('playwright')` works from any directory
 and `chromium.launch()` needs no options. Mark the disclaimer as accepted
 by setting `localStorage['atc-disclaimer'] = '999'` before the page loads,
-and set a trip by writing `localStorage['atc-state']`. Keep all scripts in
+hide the Add to Home Screen reminder by setting
+`localStorage['atc-install-dismissed'] = String(Date.now())` (otherwise it
+can cover phone screenshots), and set a trip by writing
+`localStorage['atc-state']`. Keep all scripts in
 the temporary directory. Record every browser console error and failed
 request.
 
@@ -80,9 +93,15 @@ from an earlier choice, and inputs that should be rejected but are not.
 bumped for changed files, imports resolve, no markup the CSP would block,
 the CSP matches the README's Cloudflare header, the manifest and icons, self
 URLs on the `docs/CNAME` domain, sitemap dates, and an offline reload.
-By hand, check that `privacy.html` names every key in `STORAGE_KEYS` in
-`docs/js/config.js`, and that the disclaimer still appears on first visit
-and after a `DISCLAIMER_VERSION` bump.
+By hand, check that `privacy.html` describes what every key in
+`STORAGE_KEYS` in `docs/js/config.js` stores (it uses plain words, not key
+names), that its other statements hold (for example, the calendar export's
+Google Calendar links and email sharing open only when the traveler
+chooses them), and that the disclaimer still appears on first visit and
+after a `DISCLAIMER_VERSION` bump. Check that `docs/favicon.ico` (the app
+icon) and the tab icons `assets/img/tabicon-32.png` and `tabicon-192.png`
+exist and are linked the same way in `index.html` and `privacy.html`, and
+flag cached files that no page uses any more, such as an old icon.
 
 ### 3. Code review
 Read the main scripts (start with `core/model.js`, `lib/time.js`, `ui/today.js` and `ui/ics.js`) and look for bugs the page does not show
@@ -101,7 +120,8 @@ Report. When a Bug Hunt report page from an earlier run exists, the main session
 updates that page, so its link stays the same. Write it in this order:
 
 1. **Header:** "Quality check · <date>", the title "Jet Lag & Recovery Bug
-   Hunt Report", and one line naming the branch, the commit and the script seed.
+   Hunt Report", and one line naming the branch (`prod` on a detached prod
+   checkout, where the script prints `HEAD`), the commit and the script seed.
 2. **tl;dr** in three short lists:
    - **What is working:** the main things that passed, with numbers, for
      example "4,289 of 5,000 random trips passed every check".
@@ -111,8 +131,8 @@ updates that page, so its link stays the same. Write it in this order:
      can take. Examples: approve fixes, decide a design question, approve
      legal or privacy wording, check a blocked site, test on a real device,
      and share the report.
-3. **Stat tiles:** six numbers, such as random trips with no bug, console
-   errors, files cached offline, app bugs, and README lines out of date.
+3. **Stat tiles:** six numbers, such as edge cases tried, crashes, console
+   errors, files cached offline and app bugs.
 4. **Fix these first:** a numbered list. Each row has a severity (High,
    Medium or Low), a bold title and one sentence.
 5. **One section per check (1 to 3).** Each finding gives:
@@ -121,15 +141,14 @@ updates that page, so its link stays the same. Write it in this order:
    - Where: the file and line (`path:line`) or the page and control;
    - Steps: what a person types or clicks, using well-known airports;
    - Expected and Actual;
-   - a screenshot of the real app for every High or Medium app bug, saved in
-     the temporary directory.
-   Use tables for "Coming soon" changes (Place | Change | When | Source)
-   and for README mismatches (Line | README says | The app actually). End
-   each section with a short "Passed" list.
+   - a screenshot of the real app for every High or Medium app bug, saved
+     in an evidence folder outside the temporary directory (the folder the
+     request names, or else a new one from `mktemp -d`).
+   End each section with a short "Passed" list.
 6. **Could not verify:** blocked sites, untested browsers, and anything that
    needs a sleep specialist or a lawyer.
 
 Leave out style opinions. Do not list a script finding you could not
 confirm; put it under "Could not verify" with the reason. Finally, stop
-the web server and delete the temporary directory, but keep the screenshot
-files until the main session has published the page.
+the web server and delete the temporary directory. Keep the evidence
+folder until the main session has published the page.
