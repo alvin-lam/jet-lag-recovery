@@ -104,6 +104,7 @@ docs/js/ui/calendar-menu.js             Add to Calendar: Apple Calendar, Google 
 docs/js/ui/share.js                     Share to: email with graphs, email as plain text, or copy text
 
 README.md                               This file
+CLAUDE.md                               Instructions for Claude Code sessions (QC and bug hunter checks are paused)
 design/icon-source.png                  Full-size original of the app icon; the icons in docs/assets/img/ are generated from it
 tools/build-airports.py                 Builds docs/js/data/airports-world.js from the airport data sources
 tools/qc/run.mjs                        QC & Bug Hunter: runs the checks below and writes qc-report.md
