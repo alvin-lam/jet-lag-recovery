@@ -36,6 +36,12 @@ TZ_COMPAT = {
 }
 
 
+# Airports left out on purpose because their time zone could not be confirmed.
+SKIP = {
+    'LTI',  # Altai, Mongolia: sources disagree on UTC+7 (Asia/Hovd) or UTC+8 (Asia/Ulaanbaatar)
+}
+
+
 # Corrections for wrong zones in the source data, found by the checks below. Most are border airports
 # that were given a neighboring country's zone; several of those differ in offset or daylight saving.
 # Left as is: PRN (Kosovo officially uses Europe/Belgrade) and CJS (mapped to Denver by TZ_COMPAT).
@@ -117,6 +123,8 @@ def main(csv_path, json_path):
         if not re.fullmatch(r'[A-Z]{3}', code) or code in curated or code in seen:
             continue
         if r['scheduled_service'] != 'yes' or r['type'] not in ('large_airport', 'medium_airport'):
+            continue
+        if code in SKIP:
             continue
         tz = tz_by_iata.get(code)
         if not tz:

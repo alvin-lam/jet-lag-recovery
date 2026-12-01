@@ -121,7 +121,21 @@ export function planEvents(p, back, kinds = ['sleep']) {
   const asleep = (t) => sleeps.some((s) => t >= s.start && t < s.end);
   const awake = events.filter((e) => !asleep(e.start));
   if (want.has('sleep')) awake.push(...sleeps);
-  return awake.sort((x, y) => x.start - y.start);
+  // Keep the calendar to the days that matter most: 3 days before through 3 days after each travel day.
+  const windows = [travelWindow(p)];
+  if (back && !back.error) windows.push(travelWindow(back));
+  const inWindow = (t) => windows.some(([from, to]) => t >= from && t < to);
+  return awake.filter((e) => inWindow(e.start)).sort((x, y) => x.start - y.start);
+}
+
+/** Calendar days covered around a flight: from midnight 3 days before departure (local time where the
+ *  flight leaves) to midnight after the 3rd day following arrival (local time where it lands). */
+export const CALENDAR_DAYS_AROUND_TRAVEL = 3;
+function travelWindow(plan) {
+  const n = CALENDAR_DAYS_AROUND_TRAVEL;
+  const from = zonedToUtc(addDays(localDateStr(plan.home.tz, plan.depUtc), -n), 0, plan.home.tz);
+  const to = zonedToUtc(addDays(localDateStr(plan.dest.tz, plan.arrUtc), n + 1), 0, plan.dest.tz);
+  return [from, to];
 }
 
 /** The sleep events only (kept for callers that want just the nights). */

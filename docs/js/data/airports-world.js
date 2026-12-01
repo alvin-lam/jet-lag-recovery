@@ -16,7 +16,7 @@
 //   NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
 //   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 //   OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-// 2897 airports.
+// 2896 airports.
 export const WORLD_AIRPORTS = `
 AAL|Aalborg|DK|Europe/Copenhagen|Aalborg|L
 AAR|Aarhus|DK|Europe/Copenhagen|Aarhus|L
@@ -944,7 +944,6 @@ APN|Alpena|US|America/Detroit|Alpena County Regional|M
 SSJ|Alstahaug|NO|Europe/Oslo|Sandnessjøen Airport, Stokka|M
 ALF|Alta|NO|Europe/Oslo|Alta|M
 AFL|Alta Floresta|BR|America/Cuiaba|Piloto Osvaldo Marques Dias|M
-LTI|Altai|MN|Asia/Hovd|Altai|M
 ATM|Altamira|BR|America/Santarem|Altamira Interstate|M
 AAT|Altay|CN|Asia/Shanghai|Altay Xuedu|M
 AOO|Altoona|US|America/New_York|Altoona Blair County|M

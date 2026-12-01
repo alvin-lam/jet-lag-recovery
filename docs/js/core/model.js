@@ -227,19 +227,23 @@ export function buildPlan(trip, nights = {}, opts = {}) {
   for (let k = 1; k <= MODEL.maxPlanDays; k++) {
     if (k > minDays && !(shifting && adjustedDay === null)) break;
     const arrivalDay = k === 1;
-    const behind = target - p; // hours the body is still off local time at the start of the day
+    // If the destination's clocks change during the stay (daylight saving time), the body has that much
+    // more or less to shift from then on. Measured at midday local time on each day.
+    const date = addDays(arrDate, k - 1);
+    const tgt = target + (tzOffset(dest.tz, zonedToUtc(date, 12, dest.tz)) - offDest) / 60;
+    const behind = tgt - p; // hours the body is still off local time at the start of the day
     const bodyWake = homeWake + behind;
 
     // Schedule for tonight.
     let bed, wake, pNext;
     if (strategy === 'home') {
-      bed = homeBed + target; wake = homeWake + target; pNext = 0;
+      bed = homeBed + tgt; wake = homeWake + tgt; pNext = 0;
     } else if (strategy === 'none') {
-      bed = homeBed; wake = homeWake; pNext = target;
+      bed = homeBed; wake = homeWake; pNext = tgt;
     } else {
-      pNext = p + sign * Math.min(rate, Math.abs(target - p));
+      pNext = p + Math.sign(tgt - p) * Math.min(rate, Math.abs(tgt - p));
       const maxOff = strategy === 'immediate' ? 0 : MODEL.gradualMaxOffset;
-      const off = clamp(target - pNext, -maxOff, maxOff);
+      const off = clamp(tgt - pNext, -maxOff, maxOff);
       bed = homeBed + off; wake = homeWake + off;
     }
 
@@ -266,7 +270,7 @@ export function buildPlan(trip, nights = {}, opts = {}) {
       const aLen = mod24(hm(log.wake) - aBed) || 0.01;
       const plannedMid = bed + mod24(wake - bed) / 2;
       const dev = nearest(aBed + aLen / 2, plannedMid) - plannedMid;
-      if (shifting) pNext = clamp(pNext - 0.5 * dev, Math.min(0, target), Math.max(0, target));
+      if (shifting) pNext = clamp(pNext - 0.5 * dev, Math.min(0, tgt), Math.max(0, tgt));
       logged = { bed: aBed, wake: hm(log.wake), len: aLen, debt: sleepLen - aLen };
     }
 
@@ -277,12 +281,12 @@ export function buildPlan(trip, nights = {}, opts = {}) {
     while (bedFrame <= dayStart) bedFrame += 24;
     const dayFrac = arrivalDay ? clamp((bedFrame - dayStart) / Math.max(1, 24 - sleepLen), 0.15, 1) : 1;
 
-    const remainingAfter = Math.abs(target - pNext);
+    const remainingAfter = Math.abs(tgt - pNext);
     const isAdjusted = strategy !== 'home' && adjustedDay === null && remainingAfter < 0.5;
     if (isAdjusted) adjustedDay = k;
 
     days.push({
-      k, date: addDays(arrDate, k - 1), bed, wake, night, behind,
+      k, date, bed, wake, night, behind,
       arrivalDay, lateArrival, arrivalSleep, isAdjusted, log, logged,
       light,
       seek: light ? awakeLight(light.seek, bed, night, arrivalDay ? arrHour : null) : [],
