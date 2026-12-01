@@ -1,5 +1,5 @@
 // Summary card, form hints and the day-by-day plan.
-import { $, esc } from '../lib/util.js';
+import { $, esc, mod24 } from '../lib/util.js';
 import { localDateStr, localHours } from '../lib/time.js';
 import { fmtTime, fmtRanges, fmtRange, fmtDur, fmtHours, fmtVol, fmtVolShort, fmtDate, fmtOffset } from './format.js';
 import { bar, marker, lightBars, timeline } from './timeline.js';
@@ -9,10 +9,27 @@ const tipsList = (items) => '<ul class="tips">' + items.filter(Boolean).map(([ic
 
 const isShifting = (p) => p.strategy === 'gradual' || p.strategy === 'immediate';
 
+// Sleep windows outside these hours are probably typos (see renderHints).
+const MIN_SLEEP_H = 3;
+const MAX_SLEEP_H = 14;
+
 export function renderHints(p) {
   $('#arrival-hint').innerHTML = `Lands <strong>${esc(fmtDate(p.arrDate))} at ${fmtTime(p.arrHour)}</strong> ${esc(p.dest.name)} time.`;
-  $('#sleep-hint').innerHTML = `You normally sleep <strong>${fmtDur(p.sleepLen)}</strong>.`
-    + (p.sleepLen < 7 ? ' Most adults need 7 to 9 hours. Extra sleep before you fly will help.' : '');
+  // Soft check of the sleep window: the plan still builds, but an unlikely window is usually a typo
+  // such as AM and PM swapped. Same times would make a 0-hour night, which the model treats as 8 hours.
+  const typed = mod24(p.homeWake - p.homeBed);
+  const hint = $('#sleep-hint');
+  const warning = typed === 0
+    ? 'Your bedtime and wake time are the same. Check AM and PM. The plan assumes 8 hours of sleep until you change them.'
+    : typed < MIN_SLEEP_H
+      ? `That's only ${fmtDur(typed)} of sleep. Check AM and PM.`
+      : typed > MAX_SLEEP_H
+        ? `That's ${fmtDur(typed)} of sleep, which is unusually long. Check AM and PM.`
+        : '';
+  hint.classList.toggle('warn', !!warning);
+  hint.innerHTML = warning ? esc(warning)
+    : `You normally sleep <strong>${fmtDur(p.sleepLen)}</strong>.`
+      + (p.sleepLen < 7 ? ' Most adults need 7 to 9 hours. Extra sleep before you fly will help.' : '');
 }
 
 function strategyText(p) {
