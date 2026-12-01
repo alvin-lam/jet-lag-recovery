@@ -146,7 +146,7 @@ Open http://localhost:8000.
 python3 tools/build-airports.py path/to/airports.csv path/to/airports.json
 ```
 
-The script keeps airports with scheduled passenger service and skips codes already in the hand-picked list. It checks every time zone against the system time zone database and reports any zone that looks wrong for the airport's country or longitude. Fix those in `TZ_FIX` inside the script. Airports whose zone cannot be confirmed are left out with `SKIP` (currently LTI Altai, Mongolia, where sources disagree on UTC+7 or UTC+8).
+The script keeps airports with scheduled passenger service and skips codes already in the hand-picked list. It checks every time zone against the system time zone database and reports any zone that looks wrong for the airport's country or longitude. Fix those in `TZ_FIX` inside the script. Airports that mwgg/Airports does not list get their zone from `TZ_EXTRA` when the country has a single time zone (currently DSY, RKZ, JCL, OCS, HWR and BCU, six large airports). Airports whose zone cannot be confirmed are left out with `SKIP` (currently LTI Altai, Mongolia, where sources disagree on UTC+7 or UTC+8).
 
 ### Checking for bugs (QC & Bug Hunter)
 

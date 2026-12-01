@@ -36,6 +36,18 @@ TZ_COMPAT = {
 }
 
 
+# Time zones for airports mwgg/Airports does not list. Each is in a country with a single time zone,
+# so the zone is the national one (checked against official national time, no boundary data needed).
+TZ_EXTRA = {
+    'DSY': 'Asia/Phnom_Penh',   # Dara Sakor, Cambodia
+    'RKZ': 'Asia/Shanghai',     # Xigaze, China (China uses one zone)
+    'JCL': 'Europe/Prague',     # Ceske Budejovice, Czech Republic
+    'OCS': 'Africa/Malabo',     # Corisco, Equatorial Guinea
+    'HWR': 'Asia/Kolkata',      # Halwara, India
+    'BCU': 'Africa/Lagos',      # Bauchi, Nigeria
+}
+
+
 # Airports left out on purpose because their time zone could not be confirmed.
 SKIP = {
     'LTI',  # Altai, Mongolia: sources disagree on UTC+7 (Asia/Hovd) or UTC+8 (Asia/Ulaanbaatar)
@@ -126,7 +138,7 @@ def main(csv_path, json_path):
             continue
         if code in SKIP:
             continue
-        tz = tz_by_iata.get(code)
+        tz = tz_by_iata.get(code) or TZ_EXTRA.get(code)
         if not tz:
             skipped_no_tz.append(code)
             continue

@@ -16,7 +16,7 @@
 //   NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
 //   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
 //   OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-// 2896 airports.
+// 2902 airports.
 export const WORLD_AIRPORTS = `
 AAL|Aalborg|DK|Europe/Copenhagen|Aalborg|L
 AAR|Aarhus|DK|Europe/Copenhagen|Aarhus|L
@@ -95,6 +95,7 @@ BSG|Bata|GQ|Africa/Malabo|Bata International|L
 BTH|Batam|ID|Asia/Jakarta|Hang Nadim International|L
 BLJ|Batna|DZ|Africa/Algiers|Batna Mostefa Ben Boulaid|L
 BUS|Batumi|GE|Asia/Tbilisi|Alexander Kartveli Batumi International|L
+BCU|Bauchi|NG|Africa/Lagos|Sir Abubakar Tafawa Balewa Bauchi State International|L
 BVA|Beauvais|FR|Europe/Paris|Beauvais-Tillé airport|L
 EIS|Beef Island|VG|America/Tortola|Terrance B. Lettsome International|L
 BEW|Beira|MZ|Africa/Maputo|Beira International|L
@@ -189,6 +190,7 @@ CCP|Concepcion|CL|America/Santiago|Carriel Sur International|L
 CZL|Constantine|DZ|Africa/Algiers|Mohamed Boudiaf International|L
 CND|Constanța|RO|Europe/Bucharest|Mihail Kogălniceanu International|L
 COR|Cordoba|AR|America/Argentina/Cordoba|Ingeniero Aeronáutico Ambrosio L.V. Taravella International|L
+OCS|Corisco Island|GQ|Africa/Malabo|Corisco International|L
 ORK|Cork|IE|Europe/Dublin|Cork International|L
 RMU|Corvera|ES|Europe/Madrid|Region of Murcia International|L
 COO|Cotonou|BJ|Africa/Porto-Novo|Cotonou Cadjehoun International|L
@@ -299,6 +301,7 @@ HAS|Hail|SA|Asia/Riyadh|Hail International|L
 HLD|Hailar|CN|Asia/Shanghai|Hulunbuir Hailar|L
 HPH|Haiphong|VN|Asia/Ho_Chi_Minh|Cat Bi International|L
 HKD|Hakodate|JP|Asia/Tokyo|Hakodate|L
+HWR|Halwara|IN|Asia/Kolkata|Halwara International|L
 BDA|Hamilton|BM|Atlantic/Bermuda|L.F. Wade International|L
 YHM|Hamilton|CA|America/Toronto|John C. Munro Hamilton International|L
 RSI|Hanak|SA|Asia/Riyadh|Red Sea International|L
@@ -774,6 +777,7 @@ SZZ|Szczecin|PL|Europe/Warsaw|Solidarity Szczecin–Goleniów|L
 SLZ|São Luís|BR|America/Fortaleza|Marechal Cunha Machado International|L
 VXE|São Pedro|CV|Atlantic/Cape_Verde|Cesaria Evora International|L
 TMS|São Tomé|ST|Africa/Sao_Tome|São Tomé International|L
+DSY|Ta Noun|KH|Asia/Phnom_Penh|Dara Sakor International|L
 TBZ|Tabriz|IR|Asia/Tehran|Tabriz International|L
 TUU|Tabuk|SA|Asia/Riyadh|Prince Sultan bin Abdulaziz International|L
 ESM|Tachina|EC|America/Guayaquil|Carlos Concha Torres International|L
@@ -867,6 +871,7 @@ WRO|Wrocław|PL|Europe/Warsaw|Copernicus Wrocław|L
 WUH|Wuhan|CN|Asia/Shanghai|Wuhan Tianhe International|L
 WUX|Wuxi|CN|Asia/Shanghai|Sunan Shuofang International|L
 XMN|Xiamen|CN|Asia/Shanghai|Xiamen Gaoqi International|L
+RKZ|Xigazê|CN|Asia/Shanghai|Xigaze Peace Airport / Shigatse Air Base|L
 YKS|Yakutsk|RU|Asia/Yakutsk|Platon Oyunsky Yakutsk International|L
 YNB|Yanbu|SA|Asia/Riyadh|Prince Abdulmohsen Bin Abdulaziz International|L
 YNZ|Yancheng|CN|Asia/Shanghai|Yancheng Nanyang International|L
@@ -896,6 +901,7 @@ HSN|Zhoushan|CN|Asia/Shanghai|Zhoushan Putuoshan International|L
 ZUH|Zhuhai|CN|Asia/Shanghai|Zhuhai Jinwan|L
 AES|Ålesund|NO|Europe/Oslo|Ålesund|L
 URC|Ürümqi|CN|Asia/Shanghai|Ürümqi Tianshan International|L
+JCL|České Budějovice|CZ|Europe/Prague|České Budějovice South Bohemian|L
 LCJ|Łódź|PL|Europe/Warsaw|Łódź Władysław Reymont|L
 GNY|Şanlıurfa|TR|Europe/Istanbul|Şanlıurfa GAP|L
 JEG|Aasiaat|GL|America/Godthab|Aasiaat|M
