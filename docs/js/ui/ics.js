@@ -29,13 +29,25 @@ function nextBedtime(after, bed, tz) {
   return today > after ? today : zonedToUtc(addDays(date, 1), h, tz);
 }
 
-const ALERT_MINUTES = 15; // every event reminds the traveler shortly before bedtime
+const ALERT_MINUTES = 15; // every event reminds the traveler 15 minutes before it starts
 
 /** What can go on the calendar. Sleep is on by default; the traveler opts in to the rest. */
 export const EVENT_KINDS = ['sleep', 'caffeine', 'light', 'dim', 'water'];
 
 // An hour of the day (may run past 24 or below 0) on a local date, as a UTC time.
 const at = (date, h, tz) => zonedToUtc(addDays(date, Math.floor(h / 24)), mod24(quarter(h)), tz);
+// Light windows are drawn on each day's own 24-hour timeline, so an hour such as -2 means 10 pm that
+// same evening (the day card shows it that way), not the evening before.
+const onDay = (date, h, tz) => zonedToUtc(date, mod24(quarter(h)), tz);
+
+// A night's end: the planned wake time in that place, so a clock change overnight (spring forward or
+// fall back) moves the end with it. Falls back to the plain length if the wake time is not near it.
+function sleepEnd(start, hours, wake, tz) {
+  const plain = start + hours * HOUR_MS;
+  if (wake == null) return plain;
+  const w = nextBedtime(start, wake, tz);
+  return Math.abs(w - plain) <= 1.5 * HOUR_MS ? Math.min(w, plain + HOUR_MS) : plain;
+}
 
 /**
  * Calendar events for a plan, as plain objects shared by the .ics file and the Google Calendar links.
@@ -48,7 +60,7 @@ export function planEvents(p, back, kinds = ['sleep']) {
   const events = [];
   const sleeps = [];
   // Sleep nights are always worked out (so the daytime items can respect flights), but only kept when wanted.
-  const add = (start, hours, title, details, tz, place) => sleeps.push({ kind: 'sleep', start, end: start + hours * HOUR_MS, title, details: details + ' ' + NOTE, tz, place });
+  const add = (start, hours, title, details, tz, place, wake) => sleeps.push({ kind: 'sleep', start, end: sleepEnd(start, hours, wake, tz), title, details: details + ' ' + NOTE, tz, place });
   const item = (kind, start, minutes, title, details, tz, place) =>
     events.push({ kind, start, end: start + minutes * 60000, title, details: details + ' ' + NOTE, tz, place });
   // Daytime items for one day, kept only while the traveler is on the ground in that place.
@@ -59,11 +71,11 @@ export function planEvents(p, back, kinds = ['sleep']) {
       if (ok(t)) item('caffeine', t, 15, 'Last caffeine', "Jet Lag & Recovery: no caffeine after this, to protect tonight's sleep.", tz, place);
     }
     if (want.has('light')) for (const [a, b] of d.seek || []) {
-      const t = at(date, a, tz);
+      const t = onDay(date, a, tz);
       if (ok(t)) item('light', t, (b - a) * 60, 'Seek bright light', 'Jet Lag & Recovery: get outdoor light or bright indoor light now.', tz, place);
     }
     if (want.has('dim')) for (const [a, b] of d.avoid || []) {
-      const t = at(date, a, tz);
+      const t = onDay(date, a, tz);
       if (ok(t)) item('dim', t, (b - a) * 60, 'Avoid bright light', 'Jet Lag & Recovery: keep lights low and wear sunglasses outside.', tz, place);
     }
     if (want.has('water')) for (const h of water || []) {
@@ -78,7 +90,7 @@ export function planEvents(p, back, kinds = ['sleep']) {
     const start = nextBedtime(after, d.bed, p.home.tz);
     const hours = Math.min(p.sleepLen, (p.depUtc - start) / HOUR_MS);
     after = start + Math.max(hours, 0) * HOUR_MS + AWAKE_MIN_MS;
-    if (hours >= 1) add(start, hours, 'Sleep (jet lag prep)', 'Jet Lag & Recovery: pre-flight shift.', p.home.tz, p.home.name);
+    if (hours >= 1) add(start, hours, 'Sleep (jet lag prep)', 'Jet Lag & Recovery: pre-flight shift.', p.home.tz, p.home.name, hours < p.sleepLen ? null : d.wake);
   }
   for (const d of p.pre) extras(d.date, d, p.home.tz, p.home.name, d.caffCutoff, null, -Infinity, p.depUtc);
   // At the destination: the first night follows landing. With a return flight, these nights stop
@@ -91,7 +103,7 @@ export function planEvents(p, back, kinds = ['sleep']) {
     if (hours < 1) break;
     after = start + hours * HOUR_MS + AWAKE_MIN_MS;
     add(start, hours, 'Sleep in ' + p.dest.name,
-      `Jet Lag & Recovery: last caffeine ${fmtTime(d.caff.cutoff)}.`, p.dest.tz, p.dest.name);
+      `Jet Lag & Recovery: last caffeine ${fmtTime(d.caff.cutoff)}.`, p.dest.tz, p.dest.name, hours < (d.night || p.sleepLen) ? null : d.wake);
   }
   for (const d of p.days) extras(d.date, d, p.dest.tz, p.dest.name, d.caff.window ? d.caff.cutoff : null, d.water?.times, p.arrUtc, leaves);
   if (back && !back.error) {
@@ -101,16 +113,34 @@ export function planEvents(p, back, kinds = ['sleep']) {
       const hours = d.night || back.sleepLen;
       after = start + hours * HOUR_MS + AWAKE_MIN_MS;
       add(start, hours, 'Sleep (back home in ' + back.dest.name + ')',
-        `Jet Lag & Recovery, return trip: last caffeine ${fmtTime(d.caff.cutoff)}.`, back.dest.tz, back.dest.name);
+        `Jet Lag & Recovery, return trip: last caffeine ${fmtTime(d.caff.cutoff)}.`, back.dest.tz, back.dest.name, d.wake);
     }
     for (const d of back.days) extras(d.date, d, back.dest.tz, back.dest.name, d.caff.window ? d.caff.cutoff : null, d.water?.times, back.arrUtc, Infinity);
   }
-  if (want.has('sleep')) events.push(...sleeps);
-  return events.sort((x, y) => x.start - y.start);
+  // A reminder never goes off while the plan has the traveler asleep.
+  const asleep = (t) => sleeps.some((s) => t >= s.start && t < s.end);
+  const awake = events.filter((e) => !asleep(e.start));
+  if (want.has('sleep')) awake.push(...sleeps);
+  return awake.sort((x, y) => x.start - y.start);
 }
 
 /** The sleep events only (kept for callers that want just the nights). */
 export const sleepEvents = (p, back) => planEvents(p, back, ['sleep']);
+
+// RFC 5545: lines longer than 75 octets are folded, continuing with a single space.
+function fold(line) {
+  const enc = new TextEncoder();
+  if (enc.encode(line).length <= 75) return line;
+  const out = [];
+  let cur = '', size = 0, limit = 75;
+  for (const ch of line) {
+    const n = enc.encode(ch).length;
+    if (size + n > limit) { out.push(cur); cur = ' '; size = 1; limit = 75; }
+    cur += ch; size += n;
+  }
+  out.push(cur);
+  return out.join('\r\n');
+}
 
 /** Calendar file text. Each event carries a display alert 15 minutes before it starts. */
 export function icsText(events) {
@@ -123,7 +153,7 @@ export function icsText(events) {
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + escText(e.title), `TRIGGER:-PT${ALERT_MINUTES}M`, 'END:VALARM',
     'END:VEVENT'));
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  return lines.map(fold).join('\r\n');
 }
 
 /** Download the .ics file. Apple Calendar, Outlook and most calendar apps open it. */

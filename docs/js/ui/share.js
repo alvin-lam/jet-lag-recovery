@@ -99,11 +99,42 @@ function saveFile(blob, name) {
 }
 
 const mailto = (subject, body) => 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+// Some mail apps (Outlook on Windows among them) cut off or refuse mailto links much past 2,000 characters.
+const MAILTO_MAX = 1900;
+
+/**
+ * Open an email with the plan. A long plan does not fit in a mailto link, so it is copied to the
+ * clipboard and the email opens with a short note asking the traveler to paste it in.
+ * Returns the message to show, or '' when the whole plan fit.
+ */
+async function emailPlan(subject, text, suffix = '') {
+  const full = mailto(subject, text + suffix);
+  if (full.length <= MAILTO_MAX) { location.href = full; return ''; }
+  let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch { /* not allowed here */ }
+  const firstLines = text.split('\n').slice(0, 3).join('\n');
+  const note = copied
+    ? '\n\n(The full day-by-day plan is on your clipboard. Paste it here.)'
+    : '\n\n(The full plan is too long for an email link. Use Copy text in Jet Lag & Recovery, then paste it here.)';
+  location.href = mailto(subject, firstLines + note + suffix + '\n\nhttps://jetlag.alltripsconsidered.com');
+  return copied
+    ? 'Your plan is long, so it was copied. Paste it into the email that opens.'
+    : 'Your plan is too long for an email link. Use Copy text, then paste it into the email.';
+}
 
 export function setupShare(getPlans) {
   const dlg = $('#share-dialog');
   const status = $('#share-status');
-  const open = () => { if (!getPlans().plan) return; status.textContent = ''; openDialog(dlg); };
+  // The image is drawn as soon as the window opens, so "Email with graphs" can open the share menu
+  // right after the tap (Safari refuses a share that starts too long after it).
+  let image = null;
+  const open = () => {
+    const { plan, back } = getPlans();
+    if (!plan) return;
+    status.textContent = '';
+    image = planImage(plan, back).catch(() => null);
+    openDialog(dlg);
+  };
 
   dlg.addEventListener('click', async (e) => {
     if (e.target === dlg) return closeDialog(dlg);
@@ -114,7 +145,7 @@ export function setupShare(getPlans) {
     const subject = `Jet lag plan: ${plan.home.name} → ${plan.dest.name}`;
     const kind = btn.dataset.share;
 
-    if (kind === 'text') { location.href = mailto(subject, text); return; }
+    if (kind === 'text') { status.textContent = await emailPlan(subject, text); return; }
 
     if (kind === 'copy-image') {
       // Safari needs the clipboard write to start inside the tap, so hand it the image as a promise.
@@ -134,7 +165,8 @@ export function setupShare(getPlans) {
     }
 
     // Email with graphs
-    const blob = await planImage(plan, back);
+    const blob = await (image || planImage(plan, back).catch(() => null));
+    if (!blob) { status.textContent = 'The graphs could not be drawn here. Try Email as plain text.'; return; }
     const file = new File([blob], fileName(plan) + '.png', { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file], title: subject, text }); closeDialog(dlg); }
@@ -143,7 +175,10 @@ export function setupShare(getPlans) {
     }
     saveFile(blob, file.name);
     status.textContent = 'The graphs were saved as an image. Attach it to the email that opens next.';
-    setTimeout(() => { location.href = mailto(subject, text + '\n\n(Graphs attached as an image.)'); }, 600);
+    setTimeout(async () => {
+      const msg = await emailPlan(subject, text, '\n\n(Graphs attached as an image.)');
+      if (msg) status.textContent = 'The graphs were saved as an image. ' + msg;
+    }, 600);
   });
   $('#share-close').addEventListener('click', () => closeDialog(dlg));
   $('#share-btn').addEventListener('click', open);

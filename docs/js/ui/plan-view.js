@@ -44,6 +44,10 @@ export function renderSummary(p, target = '#summary') {
       ? `By the time you fly home, your body clock has fully adjusted to ${esc(p.home.name)} time, so the whole ${fmtHours(p.outboundShift)} shift is reversed.`
       : `By the time you fly home, your body clock has adjusted about ${fmtHours(p.adjustedBeforeReturn)} of the ${fmtHours(p.outboundShift)} shift, so only that part needs to be undone.`}</p>`;
   }
+  // The plan shows at most MODEL.maxPlanDays days. When the body clock needs longer, say so.
+  const cutNote = isShifting(p) && !adjusted && p.daysToAdjust > p.days.length
+    ? `<p class="callout">This plan shows the first ${p.days.length} days. At this pace your body clock needs about ${p.daysToAdjust} days. After the last day shown, keep moving bedtime and wake time about ${esc(fmtHours(p.rate))} a day toward ${esc(p.dest.name)} time until they match your usual times, or choose a faster pace in More options.</p>`
+    : '';
   $(target).innerHTML = `
     <h3>${esc(p.home.name)} → ${esc(p.dest.name)}</h3>
     <p class="route">${fmtOffset(p.offHome)} to ${fmtOffset(p.offDest)} · ${fmtDur(p.durH)} flight ·
@@ -54,10 +58,10 @@ export function renderSummary(p, target = '#summary') {
       ${stat('Body clock', p.strategy === 'none' ? 'Hold' : p.strategy === 'home' ? 'Stay' : p.sign > 0 ? 'Advance' : 'Delay',
         isShifting(p) ? fmtHours(p.absT) + ' to shift' : 'No shift needed')}
       ${stat('Days to adjust', p.daysToAdjust || '—',
-        adjusted && isShifting(p) ? 'Back in sync by ' + esc(fmtDate(adjusted.date)) : isShifting(p) ? 'Beyond this plan' : 'Not shifting')}
+        adjusted && isShifting(p) ? 'Back in sync by ' + esc(fmtDate(adjusted.date)) : isShifting(p) ? `Longer than the ${p.days.length} days shown` : 'Not shifting')}
       ${stat('First night', fmtTime(first.bed), 'Wake ' + fmtTime(first.wake))}
     </div>
-    <p class="callout">${esc(strategyText(p))}</p>${returnNote}`;
+    <p class="callout">${esc(strategyText(p))}</p>${returnNote}${cutNote}`;
 }
 
 function preDayCard(p, d, daysOut) {

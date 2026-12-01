@@ -32,6 +32,7 @@ TZ_COMPAT = {
     'Europe/Kyiv': 'Europe/Kiev',
     'America/Nuuk': 'America/Godthab',
     'Pacific/Kanton': 'Pacific/Enderbury',
+    'America/Coyhaique': 'America/Punta_Arenas',  # tzdata 2025b; Aysen, Chile (UTC-3 all year)
 }
 
 
@@ -58,6 +59,7 @@ TZ_FIX = {
     'PMG': 'America/Campo_Grande',  # Ponta Pora, Brazil (Asuncion has different rules)
     'TBT': 'America/Manaus',        # Tabatinga, Brazil (Bogota is an hour behind)
     'ARI': 'America/Santiago',      # Arica, Chile (Lima is 1 to 2 hours behind)
+    'BBA': 'America/Coyhaique',     # Balmaceda, Chile (Aysen left Santiago's daylight saving in 2025)
     'SVZ': 'America/Caracas',       # San Antonio del Tachira, Venezuela (Bogota is an hour behind)
     'LTM': 'America/Guyana',        # Lethem, Guyana
     'SFG': 'America/Marigot',       # Grand Case, Saint Martin
@@ -144,6 +146,20 @@ def main(csv_path, json_path):
         '// Airports with scheduled passenger service from OurAirports (public domain), with time zones from\n'
         '// mwgg/Airports (MIT License, Copyright (c) 2014 mwgg). One airport per line:\n'
         '//   IATA|city|ISO country|IANA time zone|airport name|size (L = large, M = medium)\n'
+        '// mwgg/Airports license (MIT):\n'
+        '//   Copyright (c) 2014 mwgg\n'
+        '//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and\n'
+        '//   associated documentation files (the "Software"), to deal in the Software without restriction,\n'
+        '//   including without limitation the rights to use, copy, modify, merge, publish, distribute,\n'
+        '//   sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is\n'
+        '//   furnished to do so, subject to the following conditions:\n'
+        '//   The above copyright notice and this permission notice shall be included in all copies or\n'
+        '//   substantial portions of the Software.\n'
+        '//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT\n'
+        '//   NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\n'
+        '//   NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,\n'
+        '//   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT\n'
+        '//   OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n'
         f'// {len(lines)} airports.\n'
         'export const WORLD_AIRPORTS = `\n' + '\n'.join(lines) + '\n`;\n',
         encoding='utf-8')

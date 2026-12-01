@@ -123,7 +123,9 @@ function hydration({ dailyMl, dayFrac, flightH, wake, bed }) {
   const span = Math.max(2, wakeEnd - wake - 1.5); // taper off 90 minutes before bed
   const glasses = Math.max(dayFrac < 1 ? 2 : 4, Math.round(base / MODEL.glassMl));
   const gap = span / Math.max(1, glasses - 1);
-  const times = Array.from({ length: glasses }, (_, i) => wake + gap * i);
+  // On a short day (a late landing), keep every glass at least 30 minutes before bed.
+  const last = wakeEnd - 0.5;
+  const times = [...new Set(Array.from({ length: glasses }, (_, i) => Math.min(wake + gap * i, last)).map((t) => Math.round(t * 4) / 4))];
   return { base, flight, glasses, times, every: Math.max(1, Math.round(gap * 2) / 2) };
 }
 

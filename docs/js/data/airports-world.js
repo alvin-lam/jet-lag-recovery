@@ -2,7 +2,21 @@
 // Airports with scheduled passenger service from OurAirports (public domain), with time zones from
 // mwgg/Airports (MIT License, Copyright (c) 2014 mwgg). One airport per line:
 //   IATA|city|ISO country|IANA time zone|airport name|size (L = large, M = medium)
-// 2898 airports.
+// mwgg/Airports license (MIT):
+//   Copyright (c) 2014 mwgg
+//   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+//   associated documentation files (the "Software"), to deal in the Software without restriction,
+//   including without limitation the rights to use, copy, modify, merge, publish, distribute,
+//   sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+//   furnished to do so, subject to the following conditions:
+//   The above copyright notice and this permission notice shall be included in all copies or
+//   substantial portions of the Software.
+//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+//   NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+//   NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+//   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+//   OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+// 2897 airports.
 export const WORLD_AIRPORTS = `
 AAL|Aalborg|DK|Europe/Copenhagen|Aalborg|L
 AAR|Aarhus|DK|Europe/Copenhagen|Aarhus|L
@@ -1021,7 +1035,7 @@ BEB|Balivanich|GB|Europe/London|Benbecula|M
 BKN|Balkanabat|TM|Asia/Ashgabat|Balkanabat International|M
 BXH|Balkhash|KZ|Asia/Almaty|Balkhash|M
 BNK|Ballina|AU|Australia/Sydney|Ballina Byron Gateway|M
-BBA|Balmaceda|CL|America/Santiago|Balmaceda|M
+BBA|Balmaceda|CL|America/Punta_Arenas|Balmaceda|M
 BZI|Balıkesir|TR|Europe/Istanbul|Balıkesir|M
 BXR|Bam|IR|Asia/Tehran|Bam|M
 TKG|Bandar Lampung|ID|Asia/Jakarta|Radin Inten II International|M
@@ -1331,7 +1345,6 @@ DED|Dehradun|IN|Asia/Kolkata|Dehradun Jolly Grant|M
 HXD|Delingha|CN|Asia/Shanghai|Haixi Delingha|M
 MJK|Denham|AU|Australia/Perth|Shark Bay|M
 DNZ|Denizli|TR|Europe/Istanbul|Çardak|M
-BJC|Denver|US|America/Denver|Rocky Mountain Metropolitan|M
 DEA|Dera Ghazi Khan|PK|Asia/Karachi|Dera Ghazi Khan|M
 LDY|Derry|GB|Europe/London|City of Derry|M
 DSI|Destin|US|America/Chicago|Destin Executive|M
