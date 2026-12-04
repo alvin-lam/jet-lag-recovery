@@ -110,13 +110,18 @@ function fullDay(d, h, place) {
     .map(([t, icon, text]) => ({ n: norm(t), t, icon, text })).sort((a, b) => a.n - b.n);
   const nowN = norm(h);
   const nextI = steps.findIndex((s) => s.n > nowN);
-  const rows = steps.map((s, i) => `<li class="${s.n <= nowN ? 'done' : i === nextI ? 'next' : ''}">
+  const row = (s, i) => `<li class="${s.n <= nowN ? 'done' : i === nextI ? 'next' : ''}">
       <span class="t">${fmtTime(s.t)}</span><span class="ic" aria-hidden="true">${s.icon}</span><span>${esc(s.text)}</span>
-      ${s.n <= nowN ? '<span class="sr-only">(done)</span>' : i === nextI ? '<span class="badge-next">Next</span>' : ''}</li>`).join('');
+      ${s.n <= nowN ? '<span class="sr-only">(done)</span>' : i === nextI ? '<span class="badge-next">Next</span>' : ''}</li>`;
+  const rows = steps.map(row).join('');
+  // Only the next three steps show; the full day is one tap away.
+  const upcoming = nextI < 0 ? '' : steps.slice(nextI, nextI + 3).map((s, j) => row(s, nextI + j)).join('');
   return `<h3 class="today-label">Your day in ${esc(place)}</h3>
     <div class="today-stats">${stats}</div>
     <div class="today-timeline">${line}</div>
-    <details class="today-steps"><summary>All of today's steps (${steps.length})</summary><ol class="today-agenda">${rows}</ol></details>`;
+    <h3 class="today-label">Next</h3>
+    ${upcoming ? `<ol class="today-agenda">${upcoming}</ol>` : '<p class="today-sub">Nothing else today. Sleep well.</p>'}
+    <details class="today-steps"><summary>Show all of today's steps (${steps.length})</summary><ol class="today-agenda">${rows}</ol></details>`;
 }
 
 /**
@@ -147,7 +152,7 @@ export function renderToday(plan, back) {
     html = `<div class="today-head"><h2>Today</h2><span class="day-tag">${t.title}</span></div>
       <p class="today-sub">${t.sub}</p>
       <h3 class="today-label">Right now</h3>${list(t.now)}
-      ${t.next.length ? `<h3 class="today-label">Next</h3>${list(t.next)}` : ''}
+      ${!t.day && t.next.length ? `<h3 class="today-label">Next</h3>${list(t.next)}` : ''}
       ${t.day ? fullDay(t.day, t.hour, t.place) : ''}`;
   }
   el.innerHTML = html;
