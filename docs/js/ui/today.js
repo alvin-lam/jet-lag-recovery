@@ -2,6 +2,7 @@
 import { $, esc, mod24 } from '../lib/util.js';
 import { localDateStr, localHours } from '../lib/time.js';
 import { fmtTime, fmtRange, fmtDate } from './format.js';
+import { bar, marker, lightBars, timeline } from './timeline.js';
 
 const DAY_MS = 86400000;
 const insideWindow = (h, a, b) => { const len = b - a; return len > 0 && mod24(h - a) < len; };
@@ -79,7 +80,43 @@ function legToday(p, now, label) {
   const d = p.days[i];
   const h = localHours(p.dest.tz, now);
   return { title: `${d.arrivalDay ? 'Arrival day' : d.isAdjusted ? 'Back in sync' : 'Day ' + d.k}${label}`, sub: `${esc(p.dest.name)} time is ${fmtTime(h)}`,
-    now: nowLines(d, p.days[i - 1], h), next: nextSteps(dayEvents(d), h, d.arrivalDay ? Math.max(p.arrHour, d.wake) : d.wake) };
+    now: nowLines(d, p.days[i - 1], h), next: nextSteps(dayEvents(d), h, d.arrivalDay ? Math.max(p.arrHour, d.wake) : d.wake),
+    day: d, hour: h, place: p.dest.name };
+}
+
+/** The whole day at a glance: four key numbers, the 24-hour timeline with a "now" marker, and every step. */
+function fullDay(d, h, place) {
+  const c = d.caff;
+  const stat = (icon, k, v) => `<div class="today-stat"><span aria-hidden="true">${icon}</span><div><div class="k">${k}</div><div class="v">${v}</div></div></div>`;
+  const light = d.seek.length ? d.seek.map(([a, b]) => fmtRange(a, b)).join(', ') : 'None today';
+  const stats = [
+    stat('🛏️', 'Sleep', d.lateArrival ? `Bed ${fmtTime(d.bed)}` : `${fmtTime(d.bed)} to ${fmtTime(d.wake)}`),
+    stat('☀️', 'Bright light', light),
+    stat('☕', 'Caffeine', c.window ? `OK until ${fmtTime(c.cutoff)}` : 'Skip today'),
+    stat('💧', 'Water', `${d.water.glasses} glasses`),
+  ].join('');
+  const line = timeline({
+    sleep: bar('sleep', d.bed, d.bed + d.night, 'Sleep')
+      + (d.arrivalSleep ? bar('sleep', d.arrivalSleep[0], d.arrivalSleep[1], 'Sleep after landing') : '')
+      + (d.melatonin !== null ? marker('mel', d.melatonin, 'Melatonin') : '') + marker('now', h, 'Now'),
+    light: lightBars(d.light),
+    caff: (c.window ? bar('caff', c.window[0], c.window[1], 'Caffeine OK') : '') + d.water.times.map((t) => marker('water', t, 'Drink water')).join(''),
+  });
+  // Every step of the day in order, from a few hours before wake. Past steps are dimmed; the next one stands out.
+  const wake = d.arrivalDay ? Math.min(d.wake, h) : d.wake;
+  const start = wake - 3;
+  const norm = (t) => start + mod24(t - start);
+  const steps = [...dayEvents(d), ...d.water.times.map((t) => [t, '💧', 'Glass of water'])]
+    .map(([t, icon, text]) => ({ n: norm(t), t, icon, text })).sort((a, b) => a.n - b.n);
+  const nowN = norm(h);
+  const nextI = steps.findIndex((s) => s.n > nowN);
+  const rows = steps.map((s, i) => `<li class="${s.n <= nowN ? 'done' : i === nextI ? 'next' : ''}">
+      <span class="t">${fmtTime(s.t)}</span><span class="ic" aria-hidden="true">${s.icon}</span><span>${esc(s.text)}</span>
+      ${s.n <= nowN ? '<span class="sr-only">(done)</span>' : i === nextI ? '<span class="badge-next">Next</span>' : ''}</li>`).join('');
+  return `<h3 class="today-label">Your day in ${esc(place)}</h3>
+    <div class="today-stats">${stats}</div>
+    <div class="today-timeline">${line}</div>
+    <details class="today-steps"><summary>All of today's steps (${steps.length})</summary><ol class="today-agenda">${rows}</ol></details>`;
 }
 
 /**
@@ -110,7 +147,8 @@ export function renderToday(plan, back) {
     html = `<div class="today-head"><h2>Today</h2><span class="day-tag">${t.title}</span></div>
       <p class="today-sub">${t.sub}</p>
       <h3 class="today-label">Right now</h3>${list(t.now)}
-      ${t.next.length ? `<h3 class="today-label">Next</h3>${list(t.next)}` : ''}`;
+      ${t.next.length ? `<h3 class="today-label">Next</h3>${list(t.next)}` : ''}
+      ${t.day ? fullDay(t.day, t.hour, t.place) : ''}`;
   }
   el.innerHTML = html;
   el.hidden = false;
